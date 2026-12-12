@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星语塔罗 · 在线抽牌</title>
+<style>
+:root{
+  --bg:#0d0a18; --bg2:#171129; --panel:#1c1533; --panel2:#241b42;
+  --gold:#d8b45a; --gold-soft:#f0d99b; --gold-dim:#8a7438;
+  --text:#f3ecdd; --muted:#a99fc0; --line:rgba(212,175,90,.22);
+  --red:#b8392f; --dark:#232838;
+  --card-w:134px; --card-h:202px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  background:
+    radial-gradient(1100px 600px at 12% -5%,rgba(94,60,160,.28),transparent 60%),
+    radial-gradient(900px 500px at 92% 8%,rgba(28,90,120,.20),transparent 60%),
+    linear-gradient(180deg,#0d0b1a,#141026 60%,#0b0915);
+  color:var(--text);min-height:100vh;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:radial-gradient(rgba(255,255,255,.5) .6px,transparent .6px);
+  background-size:42px 42px;mask-image:linear-gradient(180deg,#000,transparent 70%);
+}
+.wrap{max-width:1180px;margin:0 auto;padding:36px 20px 70px;position:relative;z-index:1}
+
+header{text-align:center;margin-bottom:30px}
+.eyebrow{color:var(--gold);letter-spacing:.42em;font-size:12px;text-transform:uppercase;margin-bottom:10px}
+h1{font-family:"Songti SC","Noto Serif SC",serif;font-size:clamp(30px,5vw,50px);font-weight:600;letter-spacing:.12em;
+   background:linear-gradient(180deg,#fff8e6,#d9b96a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:14px;margin-top:10px;letter-spacing:.05em}
+.divider{width:120px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:18px auto 0}
+
+.panel{background:linear-gradient(180deg,rgba(34,26,58,.75),rgba(22,18,40,.7));border:1px solid var(--line);
+  border-radius:16px;backdrop-filter:blur(6px);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+
+/* 牌阵选择 */
+.spread-panel{padding:20px 22px;margin-bottom:22px}
+.section-title{font-size:13px;color:var(--gold-soft);letter-spacing:.18em;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.section-title::before{content:"✦";color:var(--gold);font-size:12px}
+.spread-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.spread-tab{
+  position:relative;cursor:pointer;text-align:left;padding:14px 14px 12px;border-radius:12px;
+  border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);color:var(--text);
+  transition:.25s;overflow:hidden;
+}
+.spread-tab:hover{border-color:var(--gold-dim);background:rgba(212,175,90,.07);transform:translateY(-2px)}
+.spread-tab .num{font-family:"Songti SC",serif;font-size:20px;color:var(--gold);opacity:.85}
+.spread-tab .nm{font-size:15px;font-weight:600;margin:4px 0 2px;letter-spacing:.04em}
+.spread-tab .ds{font-size:11px;color:var(--muted);line-height:1.45}
+.spread-tab.active{
+  border-color:var(--gold);background:linear-gradient(160deg,rgba(212,175,90,.18),rgba(212,175,90,.05));
+  box-shadow:0 0 0 1px var(--gold),0 10px 28px rgba(212,175,90,.14)
+}
+.spread-tab.active::after{content:"✓";position:absolute;top:8px;right:10px;font-size:12px;font-weight:700;color:#1a1230;
+  background:var(--gold);width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
+.spread-tab.active .nm{color:var(--gold-soft)}
+
+/* 控制条 */
+.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.btn{cursor:pointer;border:0;border-radius:999px;padding:12px 26px;font-size:14px;font-weight:600;letter-spacing:.06em;
+  transition:.22s;font-family:inherit}
+.btn-primary{color:#221832;background:linear-gradient(135deg,#f4dda1,#d8b45a);
+  box-shadow:0 8px 24px rgba(216,180,90,.28)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(216,180,90,.4)}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-ghost{color:var(--gold-soft);background:transparent;border:1px solid var(--gold-dim)}
+.btn-ghost:hover{background:rgba(212,175,90,.1)}
+.btn-ghost:disabled{opacity:.35;cursor:not-allowed}
+.deck-info{font-size:12px;color:var(--muted);margin-left:auto}
+.deck-info b{color:var(--gold-soft)}
+
+/* 牌桌 */
+.board-panel{padding:26px 20px 22px;margin-bottom:22px;min-height:330px;position:relative}
+.board{display:flex;justify-content:center;align-items:flex-start;gap:24px;flex-wrap:wrap;min-height:250px}
+.board.single{gap:0}
+.board.three{gap:26px}
+
+.slot{display:flex;flex-direction:column;align-items:center;gap:9px;width:var(--card-w)}
+.slot-label{font-size:13px;color:var(--gold-soft);font-weight:600;letter-spacing:.08em;white-space:nowrap}
+.slot-hint{font-size:10.5px;color:var(--muted);line-height:1.4;text-align:center;max-width:var(--card-w)}
+
+/* 卡牌 */
+.card{width:var(--card-w);height:var(--card-h);position:relative;cursor:pointer;perspective:900px;flex:none}
+.card-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.2,.8,.25,1)}
+.card.flipped .card-inner{transform:rotateY(180deg)}
+.card-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;overflow:hidden;
+  box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.card-back{
+  border:2px solid var(--gold-dim);
+  background:
+    radial-gradient(circle at center,rgba(230,200,120,.28) 0 22%,transparent 23%),
+    radial-gradient(circle at center,transparent 0 30%,rgba(230,200,120,.16) 31% 32%,transparent 33%),
+    repeating-linear-gradient(45deg,#2a1d4d 0 9px,#221840 9px 18px);
+  display:grid;place-items:center;
+}
+.card-back::before{content:"✧";font-size:38px;color:var(--gold-soft);text-shadow:0 0 18px rgba(240,217,155,.6)}
+.card-back::after{content:"";position:absolute;inset:8px;border:1px solid rgba(240,217,155,.3);border-radius:6px}
+.card-front{
+  transform:rotateY(180deg);background:linear-gradient(160deg,#fbf5e6,#eee2c4);
+  border:2px solid var(--gold);color:var(--dark);padding:8px 8px 10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+}
+.card.front-red .card-front{color:var(--red)}
+.corner{align-self:flex-start;font-family:"Songti SC",serif;font-size:14px;font-weight:700;line-height:1}
+.corner span{font-size:15px;margin-left:2px}
+.corner.br{align-self:flex-end;transform:rotate(180deg)}
+.center-sym{font-size:52px;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.08)}
+.card-name{font-size:11px;letter-spacing:.06em;color:#5a5246;border-top:1px solid rgba(0,0,0,.12);padding-top:5px;width:100%;text-align:center}
+.card.special .card-front{background:linear-gradient(160deg,#2c2150,#191330);color:var(--gold-soft);border-color:var(--gold)}
+.card.special .center-sym{font-size:44px;text-shadow:0 0 16px rgba(240,217,155,.5)}
+.card.special .card-name{color:var(--gold-soft);border-top-color:rgba(240,217,155,.25)}
+.sp-num{font-family:"Songti SC",serif;font-size:30px;font-weight:700;line-height:1}
+
+.card:hover .card-front{box-shadow:inset 0 0 0 2px var(--gold-soft),0 0 22px rgba(240,217,155,.45)}
+.card.selected .card-front{box-shadow:inset 0 0 0 3px var(--gold),0 0 28px rgba(240,217,155,.65)}
+.card.selected{transform:translateY(-6px)}
+.card{transition:transform .25s}
+
+/* 洗牌动效 */
+.shuffle-stage{display:none;position:relative;width:200px;height:var(--card-h);margin:0 auto}
+.shuffle-stage.show{display:block}
+.shuffle-stage .sc{position:absolute;left:50%;top:0;width:96px;height:146px;margin-left:-48px;border-radius:8px;
+  border:2px solid var(--gold-dim);
+  background:repeating-linear-gradient(45deg,#2a1d4d 0 9px,#221840 9px 18px);
+  display:grid;place-items:center;color:var(--gold-soft);font-size:26px;
+  animation:shuffleMove .9s ease-in-out infinite alternate}
+.shuffle-stage .sc:nth-child(1){animation-delay:0s}
+.shuffle-stage .sc:nth-child(2){animation-delay:-.3s}
+.shuffle-stage .sc:nth-child(3){animation-delay:-.6s}
+@keyframes shuffleMove{
+  0%{transform:translateX(-46px) rotate(-9deg)}
+  100%{transform:translateX(46px) rotate(9deg)}
+}
+.shuffle-text{text-align:center;color:var(--gold-soft);font-size:13px;letter-spacing:.2em;margin-top:8px}
+
+@keyframes dealIn{from{opacity:0;transform:translateY(46px) scale(.88)}to{opacity:1;transform:none}}
+.card.dealing{animation:dealIn .5s cubic-bezier(.2,.8,.3,1) both}
+
+/* 二选一阵布局 */
+.board.decision{display:grid;grid-template-columns:repeat(2,var(--card-w));gap:18px 40px;justify-content:center}
+.board.decision .slot{width:var(--card-w)}
+.slot-status{grid-column:1/-1;justify-self:center}
+.slot-choiceA{grid-column:1;grid-row:2}
+.slot-outA{grid-column:1;grid-row:3}
+.slot-choiceB{grid-column:2;grid-row:2}
+.slot-outB{grid-column:2;grid-row:3}
+
+/* 十字圣杯阵 */
+.board.cross{--card-w:96px;--card-h:146px;display:flex;gap:34px;justify-content:center;align-items:center;flex-wrap:wrap}
+.board.cross .slot-hint{display:none}
+.cross-group{display:grid;grid-template-columns:repeat(3,var(--card-w));grid-template-rows:repeat(3,auto);gap:6px 8px}
+.cross-group .slot{width:var(--card-w)}
+.slot-block{grid-column:2;grid-row:1}
+.slot-past{grid-column:1;grid-row:2}
+.slot-present{grid-column:2;grid-row:2}
+.slot-future{grid-column:3;grid-row:2}
+.slot-root{grid-column:2;grid-row:3}
+.staff-group{display:flex;flex-direction:column;gap:7px}
+
+/* 解读面板 */
+.read-panel{padding:22px 24px;margin-bottom:26px;min-height:180px}
+.read-empty{color:var(--muted);text-align:center;padding:36px 10px;font-size:13px;letter-spacing:.05em}
+.read-empty .big{font-size:26px;color:var(--gold-dim);display:block;margin-bottom:8px}
+.read-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.badge{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-family:"Songti SC",serif;
+  font-size:20px;background:linear-gradient(160deg,#f3e6c4,#e2cfa0);color:var(--dark);border:2px solid var(--gold);flex:none}
+.badge.red{color:var(--red)}
+.badge.special{background:linear-gradient(160deg,#2c2150,#191330);color:var(--gold-soft)}
+.read-title h3{font-family:"Songti SC",serif;font-size:21px;font-weight:600;letter-spacing:.05em}
+.read-title h3 span{color:var(--gold-soft);font-size:15px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+.chip{font-size:11px;padding:3px 10px;border-radius:999px;background:rgba(212,175,90,.12);color:var(--gold-soft);border:1px solid var(--gold-dim)}
+.read-pos{font-size:12px;color:var(--muted);background:rgba(255,255,255,.03);border-left:2px solid var(--gold);
+  padding:8px 12px;border-radius:0 8px 8px 0;margin-bottom:12px}
+.read-pos b{color:var(--gold-soft)}
+.keywords{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.kw{font-size:11px;color:#e8d6a8;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);padding:3px 10px;border-radius:6px}
+.read-meaning{font-size:14px;color:#e9e2d4;margin-bottom:10px}
+.read-advice{font-size:13px;color:var(--gold-soft);background:rgba(212,175,90,.08);padding:10px 14px;border-radius:8px;border:1px solid var(--gold-dim)}
+
+/* 附表 */
+.table-panel{padding:22px 24px}
+.note{font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.7}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:11px 10px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08)}
+th{color:var(--gold-soft);font-weight:600;font-size:12px;letter-spacing:.08em;background:rgba(212,175,90,.06)}
+td{color:#e4ddcd}
+td .sym{font-size:18px}
+.tag{display:inline-block;font-size:11px;color:var(--muted);margin-top:14px;line-height:1.8}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:28px;letter-spacing:.08em}
+
+@media(max-width:760px){
+  .wrap{padding:24px 14px 50px}
+  .spread-tabs{grid-template-columns:repeat(2,1fr)}
+  .board.three{gap:14px}
+  .board.decision{gap:14px 18px}
+  .deck-info{margin-left:0;width:100%}
+  .board.cross{--card-w:76px;--card-h:116px;gap:18px}
+  .cross-group{gap:4px}
+  .slot-label{font-size:11px}
+  .center-sym{font-size:40px}
+}
+@media(max-width:430px){
+  :root{--card-w:100px;--card-h:150px}
+  .board.cross{--card-w:62px;--card-h:96px}
+  .board.cross .card-name{font-size:8px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Tarot &amp; Playing Cards</div>
+    <h1>星 语 塔 罗</h1>
+    <div class="sub">以一副现代扑克，聆听经典塔罗的讯息</div>
+    <div class="divider"></div>
+  </header>
+
+  <section class="panel spread-panel">
+    <div class="section-title">选择牌阵</div>
+    <div class="spread-tabs" id="spreadTabs"></div>
+  </section>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="drawBtn">开始抽牌</button>
+    <button class="btn btn-ghost" id="resetBtn" disabled>重新开始</button>
+    <div class="deck-info">牌组：<b>54 张</b> · 52 张扑克 + 小丑「0」+ 世界「1」 · 单次随机不重复</div>
+  </div>
+
+  <section class="panel board-panel">
+    <div class="shuffle-stage" id="shuffleStage">
+      <div class="sc">✧</div><div class="sc">✧</div><div class="sc">✧</div>
+      <div class="shuffle-text">洗 牌 中 …</div>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section class="panel read-panel" id="readPanel">
+    <div class="read-empty"><span class="big">✧</span>点击已揭开的卡牌，查看属于它的解读</div>
+  </section>
+
+  <section class="panel table-panel">
+    <div class="section-title">附：花色 · 塔罗 · 元素 对应表</div>
+    <p class="note">本解读不区分正逆位，不涉及宗教叙事，牌义参考经典塔罗体系。点数对应：A＝首牌，2–10＝数字牌，J＝侍从，Q＝王后，K＝国王；另含小丑「0」（愚者）与世界「1」（世界）两张大阿卡纳。</p>
+    <table>
+      <thead><tr><th>扑克花色</th><th>符号</th><th>经典塔罗</th><th>元素</th><th>核心主题</th></tr></thead>
+      <tbody>
+        <tr><td>黑桃</td><td class="sym">♠</td><td>宝剑 Swords</td><td>风</td><td>思维 · 沟通 · 冲突 · 真相</td></tr>
+        <tr><td>红心</td><td class="sym" style="color:var(--red)">♥</td><td>圣杯 Cups</td><td>水</td><td>情感 · 关系 · 直觉 · 想象</td></tr>
+        <tr><td>梅花</td><td class="sym">♣</td><td>权杖 Wands</td><td>火</td><td>行动 · 热情 · 创造 · 事业</td></tr>
+        <tr><td>方块</td><td class="sym" style="color:var(--red)">♦</td><td>金币 Pentacles</td><td>土</td><td>物质 · 财富 · 工作 · 现实</td></tr>
+      </tbody>
+    </table>
+    <div class="tag">※ 元素凝聚了各花色的气质：风主思辨、水主情感、火主行动、土主现实。大小阿卡纳共同构成一副完整的 54 张牌组。</div>
+  </section>
+
+  <footer>星语塔罗 · 每一次抽牌，都是与当下的一次对话</footer>
+</div>
+
+<script>
+/* ============ 基础数据 ============ */
+const SUITS={
+  spades:{name:'黑桃',symbol:'♠',tarot:'宝剑',element:'风',color:'dark',theme:'思维 · 沟通 · 冲突'},
+  hearts:{name:'红心',symbol:'♥',tarot:'圣杯',element:'水',color:'red', theme:'情感 · 关系 · 直觉'},
+  clubs:{name:'梅花',symbol:'♣',tarot:'权杖',element:'火',color:'dark',theme:'行动 · 热情 · 创造'},
+  diamonds:{name:'方块',symbol:'♦',tarot:'金币',element:'土',color:'red', theme:'物质 · 财富 · 现实'}
+};
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const RANK_LABEL={A:'首牌','2':'二','3':'三','4':'四','5':'五','6':'六','7':'七','8':'八','9':'九','10':'十',J:'侍从',Q:'王后',K:'国王'};
+
+/* ============ 牌义 ============ */
+const INTERP={
+'spades-A':{keywords:['新想法','清晰','突破','真理'],meaning:'一个清晰的念头如利剑般划破迷雾，代表思维上的突破与新的开始。你正获得看清真相的能力，适合理性分析、沟通与决策。',advice:'相信你的判断，用清晰的语言表达想法。'},
+'spades-2':{keywords:['抉择','僵持','权衡','回避'],meaning:'两股力量僵持不下，你正站在十字路口难以抉择。可能是刻意回避情感或信息，需要正视内心的真实想法。',advice:'别再蒙住眼睛，看清信息后再做决定。'},
+'spades-3':{keywords:['心碎','伤痛','真相','分离'],meaning:'刺痛的真相带来心碎与失落，可能是一段关系的裂痕或残酷的坦诚。痛苦虽真实，却是疗愈的起点。',advice:'允许自己难过，伤口终会愈合。'},
+'spades-4':{keywords:['休息','退隐','恢复','平静'],meaning:'从纷争中暂时抽身，进入休整与内省的阶段。放下思虑、好好休息，为下一阶段积蓄力量。',advice:'给自己一段安静的时光，不必急于行动。'},
+'spades-5':{keywords:['冲突','挫败','争执','代价'],meaning:'一场不愉快的较量，可能是争执后的失落或惨胜。提醒你审视争斗是否值得，胜负之外还有尊严与选择。',advice:'有时退一步，比赢得争论更明智。'},
+'spades-6':{keywords:['过渡','离开','旅程','平静'],meaning:'正从动荡驶向平静的水域，代表一段过渡与迁移。虽带着未消散的余波，但方向已指向安宁。',advice:'耐心度过转变期，前方会渐渐明朗。'},
+'spades-7':{keywords:['策略','机敏','隐瞒','独行'],meaning:'以智取胜的时刻，可能需要出其不意或保持低调。也提醒留意隐瞒与不坦诚，问问自己是否在回避。',advice:'用巧劲而非蛮力，同时保持诚信。'},
+'spades-8':{keywords:['受限','困顿','自我设限','无力'],meaning:'感到被束缚、动弹不得，但许多限制其实来自内心的恐惧与自我暗示。看清束缚，就能找到出口。',advice:'困住你的往往是念头，试着换个角度。'},
+'spades-9':{keywords:['焦虑','忧虑','恐惧','失眠'],meaning:'被担忧与噩梦缠身，恐惧往往放大了现实的困难。这是情绪的谷底，但多数恐惧并不会成真。',advice:'把担忧写下来，与信任的人谈谈。'},
+'spades-10':{keywords:['终结','谷底','背叛','重生'],meaning:'一个彻底结束的时刻，痛苦到达顶点。但这也是触底反弹的起点——唯有结束，才能重新开始。',advice:'承认结束，把目光投向重建。'},
+'spades-J':{keywords:['好奇','警觉','求知','消息'],meaning:'年轻而敏锐的思维，代表对新知的渴望与突如其来的消息。适合学习、观察与收集信息。',advice:'保持好奇，多听多看再下判断。'},
+'spades-Q':{keywords:['智慧','独立','洞察','直言'],meaning:'成熟而锐利的形象，代表独立、聪慧与清晰的判断。她看透表象，敢于说出真相。',advice:'用智慧与坦诚面对，不被情绪左右。'},
+'spades-K':{keywords:['权威','理性','公正','决断'],meaning:'思维与权威的化身，代表客观、公正与强大的分析能力。适合以理性和原则做出重要决定。',advice:'保持客观，以事实为依据做决定。'},
+
+'hearts-A':{keywords:['新感情','喜悦','直觉','爱'],meaning:'情感之泉涌现，代表一段新感情的萌芽或内心的喜悦。直觉与灵感充盈，是敞开心扉的时刻。',advice:'勇敢表达情感，接住眼前的温柔。'},
+'hearts-2':{keywords:['结合','互吸','和谐','伙伴'],meaning:'两颗心的相互吸引，代表亲密关系、合作与情感的平衡。彼此给予、彼此回应，是美好的联结。',advice:'珍惜这份默契，用心经营关系。'},
+'hearts-3':{keywords:['庆祝','友谊','社群','喜悦'],meaning:'与朋友共享的欢乐时光，代表友谊、团聚与情感的滋养。适合庆祝、社交与分享快乐。',advice:'与知己相聚，让快乐加倍。'},
+'hearts-4':{keywords:['倦怠','沉思','冷淡','重新审视'],meaning:'对眼前的一切提不起兴趣，陷入沉思与倦怠。可能错过了新的机会，需要先调整内在的状态。',advice:'别让冷漠遮住机会，试着重新感受。'},
+'hearts-5':{keywords:['失落','悲伤','遗憾','新视角'],meaning:'面对失去与失望，沉浸在遗憾中。但身后仍有未倒下的杯子，提醒你别只盯着失去的部分。',advice:'承认悲伤，也别忘了回头看看还拥有什么。'},
+'hearts-6':{keywords:['回忆','童年','怀旧','善意'],meaning:'温柔的回忆浮现，代表过去、童年或与过往人事的重逢。也象征纯真与善意的给予。',advice:'从美好回忆中汲取温暖，但别困在过去。'},
+'hearts-7':{keywords:['幻想','诱惑','选择','迷雾'],meaning:'眼前浮现许多诱人的幻象，选择虽多却不够真实。提醒你分辨欲望与现实，看清真正想要的。',advice:'拨开迷雾，认清哪些是真正值得的。'},
+'hearts-8':{keywords:['离开','追寻','放下','意义'],meaning:'主动转身离开熟悉的一切，去寻找更深层的意义。代表放下、告别与精神上的追寻。',advice:'若内心已空，勇敢去追寻真正想要的。'},
+'hearts-9':{keywords:['满足','愿望成真','喜悦','享受'],meaning:'心愿得偿的时刻，代表满足、幸福与感官的愉悦。你正享受努力换来的成果。',advice:'允许自己庆祝，好好享受当下。'},
+'hearts-10':{keywords:['圆满','家庭','和谐','幸福'],meaning:'情感的最高圆满，代表美满的关系、和谐的家庭与内心的安宁。是情感层面的理想状态。',advice:'珍惜身边的温情，让爱与安稳延续。'},
+'hearts-J':{keywords:['情感消息','浪漫','敏感','创意'],meaning:'带着情感的消息或浪漫的萌芽，代表敏感、体贴与创造力。适合表达爱意与投入创作。',advice:'用心感受，也温柔地表达。'},
+'hearts-Q':{keywords:['同理','直觉','温柔','包容'],meaning:'充满同理心的成熟形象，代表情感成熟、直觉敏锐与无条件的关爱。她懂得倾听与疗愈。',advice:'以温柔和同理心对待自己与他人。'},
+'hearts-K':{keywords:['沉稳','情智','包容','掌控'],meaning:'情感与智慧兼备的成熟形象，代表情绪稳定、宽厚与深沉的爱。能在波澜中保持从容。',advice:'以沉稳和包容掌控情感的走向。'},
+
+'clubs-A':{keywords:['新开始','热情','灵感','行动'],meaning:'一股创造性的火种被点燃，代表新事业、新灵感的涌现。充满行动力与热情，是开拓的时刻。',advice:'抓住灵感，大胆迈出第一步。'},
+'clubs-2':{keywords:['规划','愿景','抉择','远见'],meaning:'手握世界，规划未来。代表在现有基础上做出下一步的决定，需要远见与勇气。',advice:'立下目标，为远行做好准备。'},
+'clubs-3':{keywords:['扩张','远航','成长','展望'],meaning:'计划开始扩展，代表事业增长、远行与广阔的愿景。站在高处眺望，未来充满可能。',advice:'放眼长远，主动拓展版图。'},
+'clubs-4':{keywords:['庆祝','和谐','根基','里程碑'],meaning:'值得庆祝的稳固时刻，代表和谐、家庭、阶段的完成与安定。为下一步打下坚实基础。',advice:'庆祝成果，享受这份安稳。'},
+'clubs-5':{keywords:['竞争','冲突','挑战','磨练'],meaning:'多股力量相互较量，代表竞争、分歧与考验。虽混乱，却是激发潜能与成长的过程。',advice:'在竞争中保持风度，越挫越勇。'},
+'clubs-6':{keywords:['胜利','认可','领导','荣光'],meaning:'凯旋而归的时刻，代表胜利、认可与领导力的彰显。努力获得回报，站在聚光灯下。',advice:'坦然接受荣誉，谦逊地继续前行。'},
+'clubs-7':{keywords:['坚守','抵御','毅力','立场'],meaning:'站在高处坚守阵地，代表面对挑战时的勇气与坚持。虽处劣势，但占得先机。',advice:'站稳立场，坚持到底就是胜利。'},
+'clubs-8':{keywords:['迅速','进展','消息','流动'],meaning:'事情飞速发展，代表高效的推进、快速的消息与变化的动能。阻碍消散，一切加速向前。',advice:'抓住节奏，乘势而上。'},
+'clubs-9':{keywords:['坚韧','防备','坚持','最后关卡'],meaning:'带着伤痕依然坚守，代表坚韧、警戒与不屈。虽疲惫，但胜利就在最后一搏之后。',advice:'再坚持一下，别在终点前放弃。'},
+'clubs-10':{keywords:['重担','责任','压力','超负荷'],meaning:'背负过多责任，代表压力、负担与不堪重负。提醒你审视是否扛下了不属于自己的重量。',advice:'学会分担，别什么都自己扛。'},
+'clubs-J':{keywords:['热情','探索','新冒险','消息'],meaning:'充满活力与好奇的年轻能量，代表新冒险、热情的探索与令人兴奋的消息。',advice:'保持热忱，勇敢去探索未知。'},
+'clubs-Q':{keywords:['自信','魅力','温暖','创造'],meaning:'热情而自信的成熟形象，代表创造力、感染力与温暖的领导力。她以魅力凝聚他人。',advice:'用热情点燃自己，也照亮他人。'},
+'clubs-K':{keywords:['远见','领导','魄力','开创'],meaning:'充满魄力的领导者，代表远见、雄心与强大的行动力。敢于开拓，激励他人追随。',advice:'以远见领航，用行动兑现承诺。'},
+
+'diamonds-A':{keywords:['新机会','财富','物质','根基'],meaning:'一颗实在的种子落地，代表新的物质机会、财富的起点与稳固的根基。适合投资与务实规划。',advice:'把握眼前的实际机会，踏实经营。'},
+'diamonds-2':{keywords:['平衡','灵活','多任务','节奏'],meaning:'在多项事务间游刃有余，代表平衡、适应力与灵活调度。需要妥善分配时间与精力。',advice:'掌控节奏，让每件事都井井有条。'},
+'diamonds-3':{keywords:['协作','精进','团队','技艺'],meaning:'众人合力建造，代表团队合作、技艺的精进与共同的目标。专注投入，终见成果。',advice:'与人协作，虚心学习专业技艺。'},
+'diamonds-4':{keywords:['稳固','保守','掌控','安全'],meaning:'紧紧守住所有，代表物质稳定、安全感与保守。但也要留意是否过于固守而错失流动。',advice:'守住根本，也别让攥紧的手停止给予。'},
+'diamonds-5':{keywords:['困境','匮乏','考验','希望'],meaning:'物质或精神上的匮乏时期，代表艰难、被排除在外与寒冷。但困境中仍有转机与希望之光。',advice:'别独自硬撑，求助与希望都在前方。'},
+'diamonds-6':{keywords:['给予','平衡','慷慨','回馈'],meaning:'资源流动的时刻，代表慷慨的给予、公平的分配与接受帮助。付出与收获正趋于平衡。',advice:'慷慨分享，也坦然接受他人的善意。'},
+'diamonds-7':{keywords:['评估','耐心','审视','收获前'],meaning:'停下脚步审视成果，代表耐心等待、评估投入与重新规划。收获尚需时日，但方向已渐清晰。',advice:'耐心评估，调整策略再出发。'},
+'diamonds-8':{keywords:['勤勉','精进','专注','细节'],meaning:'专注打磨技艺，代表勤奋、精益求精与对细节的把控。重复中积累，终将臻于纯熟。',advice:'沉下心打磨，细节决定品质。'},
+'diamonds-9':{keywords:['富足','独立','自给','优雅'],meaning:'自给自足的富足，代表独立、物质充裕与优雅的生活。靠自己努力换来的安稳与从容。',advice:'享受独立成果，善待自己。'},
+'diamonds-10':{keywords:['财富','传承','家族','长久'],meaning:'物质的最高积累，代表财富、家族的繁荣与长久的保障。是为后代奠定根基的圆满状态。',advice:'着眼长远，经营可持续的富足。'},
+'diamonds-J':{keywords:['学习','新机会','务实','勤勉'],meaning:'踏实好学的年轻能量，代表新的工作或学习机会、务实的态度与稳重的起步。',advice:'从小处着手，认真学习积累。'},
+'diamonds-Q':{keywords:['务实','滋养','理财','安稳'],meaning:'踏实而关怀的成熟形象，代表务实、善于经营与对他人实际的支持。她让一切安稳生长。',advice:'用务实与关爱经营生活。'},
+'diamonds-K':{keywords:['富足','稳健','慷慨','掌控'],meaning:'物质世界的掌控者，代表财富积累、稳健的判断与慷慨的给予。靠实力建立起的稳固王国。',advice:'以稳健经营，用财富创造价值。'},
+
+'joker':{keywords:['开始','天真','自由','冒险','信念'],meaning:'站在悬崖边却依然微笑前行，代表全新的开始、天真与无畏。放下包袱，凭信念跃入未知。',advice:'轻装上阵，勇敢迈出那一步。'},
+'world':{keywords:['完成','成就','圆满','整合','新篇章'],meaning:'被圆环簇拥的舞者，代表一段旅程的圆满完成、目标的达成与自我的整合。凯旋之后，即将开启新的循环。',advice:'庆祝成就，带着完整踏上下一段旅程。'}
+};
+
+/* ============ 构建牌组 ============ */
+const DECK=[];
+for(const [key,s] of Object.entries(SUITS)){
+  for(const r of RANKS){
+    DECK.push({id:key+'-'+r,type:'poker',suitKey:key,rank:r,suitName:s.name,symbol:s.symbol,
+      tarotSuit:s.tarot,element:s.element,color:s.color,theme:s.theme,
+      pokerName:s.name+r,tarotName:s.tarot+RANK_LABEL[r],...INTERP[key+'-'+r]});
+  }
+}
+DECK.push({id:'joker',type:'special',rank:'0',suitName:'小丑',symbol:'✦',tarotSuit:'大阿卡纳',element:'风',color:'special',
+  pokerName:'小丑 0',tarotName:'愚者',...INTERP.joker});
+DECK.push({id:'world',type:'special',rank:'1',suitName:'世界',symbol:'✧',tarotSuit:'大阿卡纳',element:'土',color:'special',
+  pokerName:'世界 1',tarotName:'世界',...INTERP.world});
+
+/* ============ 牌阵 ============ */
+const SPREADS={
+  single:{name:'单张牌',num:'Ⅰ',desc:'一牌一世界，聚焦当下核心讯息',layout:'single',positions:[
+    {key:'core',label:'核心指引',hint:'此刻最需要你留意的答案'}]},
+  three:{name:'三张牌',num:'Ⅱ',desc:'时间之流：过去 · 当下 · 指引',layout:'three',positions:[
+    {key:'past',label:'过去',hint:'已发生并影响现状的因'},
+    {key:'present',label:'当下',hint:'此刻你所处的真实状态'},
+    {key:'guide',label:'指引',hint:'前方给你的建议与方向'}]},
+  decision:{name:'二选一决策阵',num:'Ⅲ',desc:'拨开迷雾，看见两条路的风景',layout:'decision',positions:[
+    {key:'status',label:'现状',hint:'你当前所处的处境'},
+    {key:'choiceA',label:'选择 A',hint:'第一条路径的本质'},
+    {key:'outA',label:'A 的走向',hint:'选择 A 之后的可能发展'},
+    {key:'choiceB',label:'选择 B',hint:'第二条路径的本质'},
+    {key:'outB',label:'B 的走向',hint:'选择 B 之后的可能发展'}]},
+  cross:{name:'十字圣杯阵',num:'Ⅳ',desc:'十牌全景，剖析问题的各个维度',layout:'cross',positions:[
+    {key:'block',label:'阻碍',hint:'横亘在你面前的挑战'},
+    {key:'past',label:'过去',hint:'刚刚过去的影响'},
+    {key:'present',label:'现状',hint:'问题的核心与当下处境'},
+    {key:'future',label:'近未来',hint:'即将显现的趋势'},
+    {key:'root',label:'根基',hint:'潜藏于底的深层原因'},
+    {key:'self',label:'自我',hint:'你在此事中的态度'},
+    {key:'env',label:'环境',hint:'周遭的人与外在条件'},
+    {key:'hope',label:'希望',hint:'你内心的期待与向往'},
+    {key:'warn',label:'提醒',hint:'需要留意的警示'},
+    {key:'result',label:'结果',hint:'事情最终的可能走向'}]}
+};
+
+/* ============ 状态 ============ */
+let currentSpread='single';
+let drawn=[];
+let isDrawing=false;
+let hasDrawn=false;
+const $=id=>document.getElementById(id);
+const board=$('board'), readPanel=$('readPanel'), shuffleStage=$('shuffleStage');
+const drawBtn=$('drawBtn'), resetBtn=$('resetBtn'), tabs=$('spreadTabs');
+
+/* ============ 渲染牌阵选择 ============ */
+function renderTabs(){
+  tabs.innerHTML=Object.entries(SPREADS).map(([k,s])=>`
+    <div class="spread-tab ${k===currentSpread?'active':''}" data-key="${k}">
+      <div class="num">${s.num}</div>
+      <div class="nm">${s.name}</div>
+      <div class="ds">${s.desc}</div>
+    </div>`).join('');
+}
+
+/* ============ 洗牌（Fisher-Yates）============ */
+function shuffled(){
+  const a=[...DECK];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+/* ============ 渲染卡牌 ============ */
+function cardHTML(card,idx){
+  const special=card.type==='special';
+  const center=special
+    ? `<div class="sp-num">${card.rank}</div><div class="center-sym">${card.symbol}</div>`
+    : `<div class="center-sym">${card.symbol}</div>`;
+  return `<div class="card ${special?'special':''} ${card.color==='red'?'front-red':''}" data-idx="${idx}">
+    <div class="card-inner">
+      <div class="card-face card-back"></div>
+      <div class="card-face card-front">
+        <div class="corner">${card.rank}<span>${card.symbol}</span></div>
+        ${center}
+        <div class="card-name">${card.tarotName}</div>
+        <div class="corner br">${card.rank}<span>${card.symbol}</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+function slotHTML(pos,card,idx){
+  return `<div class="slot slot-${pos.key}">
+    <div class="slot-label">${pos.label}</div>
+    ${cardHTML(card,idx)}
+    <div class="slot-hint">${pos.hint}</div>
+  </div>`;
+}
+function renderBoard(){
+  const spread=SPREADS[currentSpread];
+  board.className='board '+spread.layout;
+  if(spread.layout==='cross'){
+    const cross=spread.positions.slice(0,5), staff=spread.positions.slice(5);
+    board.innerHTML=`<div class="cross-group">${cross.map((p,i)=>slotHTML(p,drawn[i],i)).join('')}</div>
+      <div class="staff-group">${staff.map((p,i)=>slotHTML(p,drawn[i+5],i+5)).join('')}</div>`;
+  }else{
+    board.innerHTML=spread.positions.map((p,i)=>slotHTML(p,drawn[i],i)).join('');
+  }
+  // 发牌动画
+  board.querySelectorAll('.card').forEach((c,i)=>{
+    c.style.animationDelay=(i*0.09)+'s';
+    c.classList.add('dealing');
+    c.addEventListener('animationend',()=>c.classList.remove('dealing'),{once:true});
+  });
+}
+
+/* ============ 解读面板 ============ */
+function clearRead(){
+  readPanel.innerHTML='<div class="read-empty"><span class="big">✧</span>点击已揭开的卡牌，查看属于它的解读</div>';
+}
+function showRead(card,pos){
+  const special=card.type==='special';
+  readPanel.innerHTML=`
+    <div class="read-head">
+      <div class="badge ${special?'special':(card.color==='red'?'red':'')}">${card.rank}${card.symbol}</div>
+      <div class="read-title">
+        <h3>${card.pokerName} <span>· ${card.tarotName}</span></h3>
+        <div class="chips">
+          <span class="chip">花色 ${card.suitName}</span>
+          <span class="chip">塔罗 ${card.tarotSuit}</span>
+          <span class="chip">元素 ${card.element}</span>
+        </div>
+      </div>
+    </div>
+    <div class="read-pos">所在位置：<b>${pos.label}</b> — ${pos.hint}</div>
+    <div class="keywords">${card.keywords.map(k=>`<span class="kw">${k}</span>`).join('')}</div>
+    <p class="read-meaning">${card.meaning}</p>
+    <div class="read-advice">✧ 行动建议：${card.advice}</div>`;
+}
+
+/* ============ 抽牌流程 ============ */
+function startDraw(){
+  if(isDrawing)return;
+  isDrawing=true;hasDrawn=true;
+  drawBtn.disabled=true;resetBtn.disabled=true;
+  clearRead();board.innerHTML='';
+  shuffleStage.classList.add('show');
+  const picked=shuffled().slice(0,SPREADS[currentSpread].positions.length);
+  setTimeout(()=>{
+    shuffleStage.classList.remove('show');
+    drawn=picked;
+    renderBoard();
+    const cards=[...board.querySelectorAll('.card')];
+    // 逐张揭牌
+    cards.forEach((c,i)=>{
+      setTimeout(()=>{
+        c.classList.add('flipped');
+        if(i===0)selectCard(0);
+      },650+i*260);
+    });
+    setTimeout(()=>{
+      isDrawing=false;drawBtn.disabled=false;resetBtn.disabled=false;
+      drawBtn.textContent='再抽一次';
+    },650+cards.length*260+200);
+  },820);
+}
+function resetAll(){
+  if(isDrawing)return;
+  drawn=[];hasDrawn=false;
+  board.innerHTML='';clearRead();
+  drawBtn.textContent='开始抽牌';drawBtn.disabled=false;resetBtn.disabled=true;
+}
+function selectCard(idx){
+  if(!drawn[idx]||!board.querySelectorAll('.card')[idx].classList.contains('flipped'))return;
+  board.querySelectorAll('.card').forEach(c=>c.classList.remove('selected'));
+  board.querySelectorAll('.card')[idx].classList.add('selected');
+  showRead(drawn[idx],SPREADS[currentSpread].positions[idx]);
+}
+
+/* ============ 事件 ============ */
+tabs.addEventListener('click',e=>{
+  const tab=e.target.closest('.spread-tab');if(!tab||isDrawing)return;
+  currentSpread=tab.dataset.key;
+  renderTabs();resetAll();
+});
+drawBtn.addEventListener('click',startDraw);
+resetBtn.addEventListener('click',resetAll);
+board.addEventListener('click',e=>{
+  const c=e.target.closest('.card');if(!c)return;selectCard(+c.dataset.idx);
+});
+
+renderTabs();
+</script>
+</body>
+</html>
