@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>甜芯塔罗 · 太乙解签 | 像素风项目说明书</title>
+<style>
+:root{
+  --bg:#0d0a18;
+  --bg2:#171129;
+  --panel:#1c1533;
+  --panel2:#241b42;
+  --ink:#080611;
+  --gold:#e8c46a;
+  --gold-d:#9a7c3a;
+  --cream:#f3ecdd;
+  --muted:#a99fc0;
+  --red:#d63a2f;
+  --red-d:#9e2a22;
+  --cyan:#8fd4e8;
+  --green:#8fd6a0;
+  --purple:#7a68c8;
+  --line:rgba(232,196,106,.32);
+  --font:"Courier New","Microsoft YaHei","PingFang SC","Noto Sans SC",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font);
+  background:
+    radial-gradient(720px 420px at 14% -4%,rgba(122,104,200,.22),transparent 62%),
+    radial-gradient(720px 420px at 86% 2%,rgba(216,180,90,.12),transparent 62%),
+    linear-gradient(180deg,#0d0a18,#141026 55%,#090713);
+  color:var(--cream);
+  line-height:1.8;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+/* 像素网格 + 扫描线 */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(232,196,106,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(232,196,106,.045) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:20;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.09) 0 2px,transparent 2px 4px);
+  opacity:.5;
+}
+.wrap{max-width:960px;margin:0 auto;padding:34px 18px 80px;position:relative;z-index:2}
+
+/* ===== 通用像素框 ===== */
+.px-box{
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:3px solid var(--ink);
+  box-shadow:0 0 0 2px var(--gold-d),6px 6px 0 var(--ink);
+}
+.px-title{
+  display:inline-block;
+  font-size:13px;font-weight:700;letter-spacing:.16em;
+  color:var(--gold);
+  padding:5px 12px;margin-bottom:16px;
+  background:var(--ink);
+  border:2px solid var(--gold-d);
+  text-shadow:2px 2px 0 #000;
+}
+
+/* ===== 顶部招牌 ===== */
+.signboard{text-align:center;position:relative;padding:26px 14px 30px;margin-bottom:26px}
+.stars{color:var(--gold);font-size:14px;letter-spacing:.8em;margin-bottom:12px;opacity:.85}
+.signboard h1{
+  font-size:clamp(28px,6vw,50px);
+  font-weight:700;letter-spacing:.08em;line-height:1.25;
+  color:var(--gold);
+  text-shadow:3px 3px 0 var(--ink),0 0 18px rgba(232,196,106,.3);
+}
+.signboard .sub{font-size:13px;color:var(--muted);margin-top:14px;letter-spacing:.06em}
+.signboard .sub b{color:var(--cream)}
+.spark{display:inline-block;color:var(--gold);animation:twinkle 1.4s steps(2,end) infinite alternate}
+.spark:nth-of-type(2){animation-delay:.5s}
+.spark:nth-of-type(3){animation-delay:.9s}
+@keyframes twinkle{from{opacity:.25}to{opacity:1}}
+
+/* 天机播报 */
+.oracle{
+  margin:18px auto 0;max-width:660px;padding:9px 14px;
+  font-size:12px;color:var(--gold);letter-spacing:.04em;
+  background:rgba(8,6,17,.8);border:2px dashed var(--gold-d);
+}
+.oracle button{
+  margin-left:10px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;
+  color:var(--ink);background:var(--gold);border:2px solid var(--ink);
+  padding:3px 10px;box-shadow:2px 2px 0 var(--ink);
+}
+.oracle button:hover{background:#fff0b8}
+.oracle button:active{transform:translate(2px,2px);box-shadow:none}
+
+/* ===== 开场舞台 ===== */
+.stage{
+  display:grid;
+  grid-template-columns:190px 1fr 190px;
+  gap:16px;align-items:end;
+  padding:22px 20px 26px;margin-bottom:30px;
+}
+.character{text-align:center;cursor:pointer;user-select:none}
+.character svg{width:120px;height:120px;image-rendering:pixelated;display:block;margin:0 auto;
+  filter:drop-shadow(4px 4px 0 rgba(0,0,0,.55));transition:transform .16s steps(2,end)}
+.character:hover svg{transform:translateY(-5px)}
+.character:active svg{transform:translateY(2px)}
+.nameplate{
+  display:inline-block;margin-top:8px;padding:3px 10px;
+  font-size:11px;font-weight:700;letter-spacing:.1em;
+  color:var(--ink);background:var(--gold);border:2px solid var(--ink);
+}
+.character.nezha .nameplate{background:var(--red);color:#fff}
+.quip{
+  display:none;position:relative;margin:8px auto 0;max-width:172px;
+  font-size:11px;line-height:1.5;color:var(--cream);
+  background:var(--ink);border:2px solid var(--gold-d);padding:6px 8px;
+}
+.quip.show{display:block;animation:pop .2s steps(3,end)}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.stage-center{text-align:center;padding-bottom:8px}
+.stage-center .versus{font-size:22px;color:var(--gold);letter-spacing:.2em;text-shadow:2px 2px 0 #000}
+.stage-center .stage-sub{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
+.table-line{height:8px;margin-top:18px;
+  background:repeating-linear-gradient(90deg,#7a4e34 0 12px,#5d3a27 12px 24px);
+  border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
+
+/* ===== 对话幕 ===== */
+.act{margin-bottom:26px;padding:22px 24px 24px}
+.act-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.act-no{
+  font-size:12px;font-weight:700;color:var(--ink);background:var(--gold);
+  border:2px solid var(--ink);padding:2px 9px;box-shadow:2px 2px 0 var(--ink);
+}
+.act-head h2{font-size:16px;letter-spacing:.08em;color:var(--gold)}
+.act-head .hint{margin-left:auto;font-size:10px;color:var(--muted);letter-spacing:.08em}
+
+.line{display:flex;gap:12px;margin-bottom:16px;align-items:flex-start}
+.line:last-child{margin-bottom:0}
+.line .who{
+  flex:0 0 auto;width:52px;text-align:center;font-size:10px;font-weight:700;
+  padding-top:8px;letter-spacing:.02em;
+}
+.line.taiyi .who{color:var(--gold)}
+.line.nezha .who{color:var(--red)}
+.line .who .mini{
+  display:block;width:26px;height:26px;margin:0 auto 4px;
+  border:2px solid var(--ink);image-rendering:pixelated;
+}
+.bubble{
+  position:relative;flex:1;
+  padding:12px 16px;
+  background:rgba(8,6,17,.55);
+  border:2px solid var(--gold-d);
+  font-size:14px;line-height:1.85;
+}
+.bubble::before{
+  content:"";position:absolute;left:-9px;top:13px;
+  width:8px;height:8px;background:var(--ink);
+  border-top:2px solid var(--gold-d);border-left:2px solid var(--gold-d);
+  transform:rotate(-45deg);
+}
+.line.nezha .bubble{border-color:var(--red-d)}
+.line.nezha .bubble::before{border-color:var(--red-d)}
+.bubble b{color:var(--gold)}
+.line.nezha .bubble b{color:#ff9b8f}
+.bubble .tag{color:var(--cyan)}
+
+/* 牌阵卡 */
+.spread-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:6px}
+.spread-card{
+  padding:12px 14px;background:rgba(8,6,17,.6);
+  border:2px solid var(--gold-d);transition:.15s steps(2,end);
+}
+.spread-card:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--gold-d)}
+.spread-card .r{font-size:11px;color:var(--gold);letter-spacing:.1em}
+.spread-card .n{font-size:14px;font-weight:700;margin:4px 0;color:var(--cream)}
+.spread-card .d{font-size:11px;color:var(--muted);line-height:1.6}
+.spread-card .cnt{font-size:10px;color:var(--cyan);margin-top:6px}
+
+/* 花色表 */
+.suit-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:6px}
+.suit{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:rgba(8,6,17,.6);border:2px solid var(--gold-d);
+}
+.suit .sym{font-size:24px;width:30px;text-align:center}
+.suit .sym.black{color:var(--cream)}
+.suit .sym.red{color:var(--red)}
+.suit .txt{font-size:11px;line-height:1.6}
+.suit .txt b{display:block;font-size:13px;color:var(--gold)}
+.suit.wind .txt b{color:var(--cyan)}
+.suit.water .txt b{color:#8fb8e8}
+.suit.fire .txt b{color:#ff9b6f}
+.suit.earth .txt b{color:var(--green)}
+
+/* 要点列表 */
+.bullets{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.9}
+.bullets li{margin-bottom:4px}
+.bullets li::marker{color:var(--gold)}
+
+/* ===== 试抽小互动 ===== */
+.demo{display:grid;grid-template-columns:130px 1fr;gap:22px;align-items:center;padding:24px}
+.demo-card{perspective:700px;width:112px;height:166px;cursor:pointer;margin:0 auto}
+.dc-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.3,1)}
+.demo-card.flipped .dc-inner{transform:rotateY(180deg)}
+.dc-face{
+  position:absolute;inset:0;backface-visibility:hidden;
+  border:3px solid var(--ink);box-shadow:0 0 0 2px var(--gold-d),4px 4px 0 var(--ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-weight:700;text-align:center;padding:8px;
+}
+.dc-front{
+  background:repeating-linear-gradient(45deg,#3b2c6e 0 8px,#463486 8px 16px);
+  color:var(--gold);font-size:30px;
+}
+.dc-front small{font-size:10px;letter-spacing:.16em;margin-top:10px;color:var(--gold-d)}
+.dc-back{transform:rotateY(180deg);background:var(--cream);color:var(--ink)}
+.dc-back .big{font-size:34px;line-height:1}
+.dc-back .nm{font-size:11px;margin-top:8px;line-height:1.4}
+.dc-back .el{font-size:10px;margin-top:6px;color:var(--red-d)}
+.demo-info h3{font-size:14px;color:var(--gold);margin-bottom:8px}
+.demo-info p{font-size:12px;color:var(--muted);margin-bottom:12px}
+.draw-btn{
+  cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.1em;
+  color:var(--ink);background:var(--gold);border:3px solid var(--ink);
+  padding:8px 20px;box-shadow:0 0 0 2px var(--gold-d),4px 4px 0 var(--ink);
+}
+.draw-btn:hover{background:#fff0b8}
+.draw-btn:active{transform:translate(4px,4px);box-shadow:0 0 0 2px var(--gold-d)}
+.demo-result{margin-top:12px;font-size:12px;line-height:1.7;color:var(--cream);min-height:56px}
+.demo-result .kw{color:var(--cyan)}
+.demo-result .ad{color:var(--gold)}
+
+/* ===== 链接 ===== */
+.links{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.linkbtn{
+  display:block;padding:14px 12px;text-decoration:none;text-align:center;
+  font-size:12px;font-weight:700;letter-spacing:.06em;
+  color:var(--ink);background:var(--gold);border:3px solid var(--ink);
+  box-shadow:0 0 0 2px var(--gold-d),5px 5px 0 var(--ink);
+  transition:.14s steps(2,end);
+}
+.linkbtn:hover{background:#fff0b8;transform:translate(-2px,-2px);box-shadow:0 0 0 2px var(--gold-d),7px 7px 0 var(--ink)}
+.linkbtn.alt{background:var(--purple);color:#fff;box-shadow:0 0 0 2px #4c3d94,5px 5px 0 var(--ink)}
+.linkbtn.alt:hover{background:#9382e0;box-shadow:0 0 0 2px #4c3d94,7px 7px 0 var(--ink)}
+.linkbtn small{display:block;font-size:10px;font-weight:400;margin-top:5px;opacity:.8;word-break:break-all}
+
+footer{text-align:center;margin-top:34px;font-size:11px;color:var(--muted);letter-spacing:.08em}
+footer .heart{color:var(--red)}
+
+@media(max-width:720px){
+  .stage{grid-template-columns:1fr 1fr;gap:12px}
+  .stage-center{grid-column:1/-1;grid-row:1}
+  .character svg{width:96px;height:96px}
+  .spread-grid,.suit-grid,.links{grid-template-columns:1fr}
+  .demo{grid-template-columns:1fr;gap:16px}
+  .act{padding:18px 16px 20px}
+  .line{flex-direction:column;gap:4px}
+  .line .who{width:auto;display:flex;align-items:center;gap:6px;padding-top:0}
+  .line .who .mini{width:20px;height:20px;margin:0}
+  .act-head .hint{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 招牌 -->
+  <header class="signboard">
+    <div class="stars"><span class="spark">✦</span> <span class="spark">✧</span> <span class="spark">✦</span></div>
+    <h1>甜芯塔罗 · 太乙解签</h1>
+    <p class="sub">占卜师：<b>太乙真人</b>　×　问卜人：<b>哪吒</b>　—— 一份会说话的像素风项目说明书</p>
+    <div class="oracle">
+      天机播报：<span id="oracleText">「娃娃，你与一副扑克有缘。」</span>
+      <button id="oracleBtn" type="button">换一句</button>
+    </div>
+  </header>
+
+  <!-- 开场舞台 -->
+  <section class="stage px-box" aria-label="太乙与哪吒的开场">
+    <div class="character" id="chTaiyi" title="点我一下">
+      <svg viewBox="0 0 64 64" shape-rendering="crispEdges" aria-label="太乙真人像素头像">
+        <rect x="6" y="48" width="52" height="16" fill="#5a4a9e"/>
+        <rect x="44" y="48" width="14" height="16" fill="#42347d"/>
+        <rect x="8" y="48" width="10" height="4" fill="#6d5cb8"/>
+        <rect x="50" y="48" width="8" height="4" fill="#544394"/>
+        <rect x="24" y="44" width="16" height="8" fill="#f4f0e6"/>
+        <rect x="27" y="46" width="10" height="6" fill="#e6c36a"/>
+        <rect x="30" y="48" width="4" height="4" fill="#b8392f"/>
+        <rect x="14" y="12" width="36" height="36" fill="#f4f0e6"/>
+        <rect x="14" y="40" width="36" height="10" fill="#d6d2c6"/>
+        <rect x="14" y="12" width="4" height="28" fill="#e6e2d6"/>
+        <rect x="46" y="12" width="4" height="28" fill="#e6e2d6"/>
+        <rect x="18" y="18" width="28" height="26" fill="#ffcf9e"/>
+        <rect x="40" y="18" width="6" height="26" fill="#e0a97a"/>
+        <rect x="14" y="28" width="4" height="8" fill="#ffcf9e"/>
+        <rect x="46" y="28" width="4" height="8" fill="#e0a97a"/>
+        <rect x="20" y="25" width="8" height="2" fill="#f4f0e6"/>
+        <rect x="36" y="25" width="8" height="2" fill="#f4f0e6"/>
+        <rect x="22" y="29" width="4" height="3" fill="#2a1f3d"/>
+        <rect x="38" y="29" width="4" height="3" fill="#2a1f3d"/>
+        <rect x="22" y="29" width="2" height="1" fill="#ffffff"/>
+        <rect x="38" y="29" width="2" height="1" fill="#ffffff"/>
+        <rect x="31" y="33" width="2" height="3" fill="#e0a97a"/>
+        <rect x="19" y="35" width="5" height="2" fill="#e98a75"/>
+        <rect x="40" y="35" width="5" height="2" fill="#e98a75"/>
+        <rect x="30" y="39" width="4" height="2" fill="#8a4a3a"/>
+        <rect x="25" y="37" width="6" height="2" fill="#ffffff"/>
+        <rect x="33" y="37" width="6" height="2" fill="#ffffff"/>
+        <rect x="24" y="42" width="16" height="5" fill="#f4f0e6"/>
+        <rect x="26" y="47" width="12" height="5" fill="#e6e2d6"/>
+        <rect x="29" y="52" width="6" height="3" fill="#d6d2c6"/>
+        <rect x="24" y="8" width="16" height="8" fill="#e6c36a"/>
+        <rect x="27" y="5" width="10" height="3" fill="#f2d98f"/>
+        <rect x="30" y="3" width="4" height="2" fill="#f2d98f"/>
+        <rect x="30" y="10" width="4" height="3" fill="#b8392f"/>
+        <rect x="22" y="14" width="20" height="2" fill="#b8933f"/>
+        <rect x="46" y="52" width="12" height="10" fill="#bfe8f0"/>
+        <rect x="52" y="52" width="6" height="10" fill="#8fc4d4"/>
+        <rect x="48" y="54" width="2" height="2" fill="#ffffff"/>
+        <rect x="48" y="62" width="8" height="2" fill="#e6c36a"/>
+      </svg>
+      <div class="nameplate">太乙 · 占卜师</div>
+      <div class="quip" id="quipTaiyi"></div>
+    </div>
+
+    <div class="stage-center">
+      <div class="versus">— 问 卦 —</div>
+      <div class="stage-sub">一个用扑克牌讲塔罗故事的静态网页<br>点两位角色，听他们多说两句</div>
+      <div class="table-line"></div>
+    </div>
+
+    <div class="character nezha" id="chNezha" title="点我一下">
+      <svg viewBox="0 0 64 64" shape-rendering="crispEdges" aria-label="哪吒像素头像">
+        <rect x="4" y="12" width="6" height="14" fill="#e04b3f"/>
+        <rect x="54" y="12" width="6" height="14" fill="#e04b3f"/>
+        <rect x="6" y="24" width="4" height="8" fill="#b8392f"/>
+        <rect x="54" y="24" width="4" height="8" fill="#b8392f"/>
+        <rect x="10" y="4" width="16" height="12" fill="#e04b3f"/>
+        <rect x="20" y="4" width="6" height="12" fill="#b8392f"/>
+        <rect x="38" y="4" width="16" height="12" fill="#e04b3f"/>
+        <rect x="38" y="4" width="6" height="12" fill="#b8392f"/>
+        <rect x="10" y="12" width="16" height="2" fill="#e6c36a"/>
+        <rect x="38" y="12" width="16" height="2" fill="#e6c36a"/>
+        <rect x="12" y="14" width="40" height="34" fill="#1d1a2e"/>
+        <rect x="18" y="14" width="28" height="10" fill="#2a2442"/>
+        <rect x="18" y="20" width="28" height="26" fill="#ffd2a6"/>
+        <rect x="40" y="20" width="6" height="26" fill="#e5a97c"/>
+        <rect x="14" y="28" width="4" height="8" fill="#ffd2a6"/>
+        <rect x="46" y="28" width="4" height="8" fill="#e5a97c"/>
+        <rect x="18" y="18" width="28" height="6" fill="#1d1a2e"/>
+        <rect x="18" y="24" width="6" height="6" fill="#1d1a2e"/>
+        <rect x="26" y="24" width="5" height="4" fill="#1d1a2e"/>
+        <rect x="33" y="24" width="5" height="4" fill="#1d1a2e"/>
+        <rect x="40" y="24" width="6" height="6" fill="#1d1a2e"/>
+        <rect x="30" y="24" width="4" height="3" fill="#e04b3f"/>
+        <rect x="21" y="29" width="8" height="2" fill="#1d1a2e"/>
+        <rect x="22" y="31" width="6" height="2" fill="#1d1a2e"/>
+        <rect x="35" y="29" width="8" height="2" fill="#1d1a2e"/>
+        <rect x="36" y="31" width="6" height="2" fill="#1d1a2e"/>
+        <rect x="22" y="33" width="5" height="4" fill="#ffffff"/>
+        <rect x="24" y="33" width="3" height="4" fill="#3a2a5e"/>
+        <rect x="37" y="33" width="5" height="4" fill="#ffffff"/>
+        <rect x="38" y="33" width="3" height="4" fill="#3a2a5e"/>
+        <rect x="31" y="36" width="2" height="2" fill="#e5a97c"/>
+        <rect x="29" y="41" width="6" height="2" fill="#8a3a2e"/>
+        <rect x="14" y="48" width="36" height="14" fill="#d63a2f"/>
+        <rect x="14" y="48" width="36" height="3" fill="#e6c36a"/>
+        <rect x="28" y="51" width="8" height="11" fill="#1d1a2e"/>
+        <rect x="30" y="53" width="4" height="4" fill="#e6c36a"/>
+        <rect x="8" y="52" width="10" height="10" fill="#b8392f"/>
+        <rect x="46" y="52" width="10" height="10" fill="#b8392f"/>
+        <rect x="8" y="52" width="10" height="2" fill="#e6c36a"/>
+        <rect x="46" y="52" width="10" height="2" fill="#e6c36a"/>
+      </svg>
+      <div class="nameplate">哪吒 · 问卜人</div>
+      <div class="quip" id="quipNezha"></div>
+    </div>
+  </section>
+
+  <!-- 第一幕 -->
+  <section class="act px-box">
+    <div class="act-head"><span class="act-no">第一卦</span><h2>这是个什么来头？</h2><span class="hint">项目定位</span></div>
+    <div class="line nezha">
+      <div class="who">哪吒</div>
+      <div class="bubble">老头儿，听说你这儿能掐会算？我最近心烦，想问一卦。<b>你这摊儿到底是个啥？</b></div>
+    </div>
+    <div class="line taiyi">
+      <div class="who">太乙</div>
+      <div class="bubble">哈哈哈，娃娃莫慌。这摊儿不烧香、不做法，叫<b>「甜芯塔罗 · 在线抽牌」</b>。说白了，就是一个把<span class="tag">扑克牌说成塔罗牌</span>的静态网页——打开链接就能抽牌，手机电脑都成，巴适得很！</div>
+    </div>
+    <div class="line nezha">
+      <div class="who">哪吒</div>
+      <div class="bubble">就一个网页？要不要注册？你不会把我的糗事记在小本本上的伐？</div>
+    </div>
+    <div class="line taiyi">
+      <div class="who">太乙</div>
+      <div class="bubble">全无！<span class="tag">零依赖、零后端、零注册</span>。站点<span class="tag">不写入任何 Cookie，也不做本地存储</span>，不需要输入提问内容。<span class="tag">翻牌记录只在浏览器内存里处理，刷新即清、服务端无日志可查</span>。源码同样在 GitHub 上公开，想改牌义自己改就是。</div>
+    </div>
+  </section>
+
+  <!-- 第二幕 -->
+  <section class="act px-box">
+    <div class="act-head"><span class="act-no">第二卦</span><h2>拿什么牌来算？</h2><span class="hint">牌组与牌义</span></div>
+    <div class="line nezha">
+      <div class="who">哪吒</div>
+      <div class="bubble">一副扑克五十二张，你变得出塔罗？别是糊弄我。</div>
+    </div>
+    <div class="line taiyi">
+      <div class="who">太乙</div>
+      <div class="bubble">五十二张之外，还添了<span class="tag">小丑「0」（愚者）</span>和<span class="tag">世界「1」（世界）</span>两张大阿卡纳，正好 <b>54 张</b>。洗牌用 Fisher–Yates 算法，一局之内绝不重复。点数也安排好了：A 是首牌，2–10 是数字牌，J / Q / K 是侍从、王后、国王。</div>
+    </div>
+    <div class="line taiyi">
+      <div class="who">太乙</div>
+      <div class="bubble">每一张牌都写了<b>关键词、牌义、行动建议</b>三段解读。而且特意<span class="tag">不区分正逆位、不涉及宗教叙事</span>，纯当一套象征语言来用。</div>
+    </div>
+    <div class="line taiyi">
+      <div class="who">太乙</div>
+      <div class="bubble">瓜娃子，你只需要在脑袋里边，专注地想提出的问题，<b>专注地、沉浸地、心无旁骛地、眼耳口鼻身意齐聚地</b>问这个问题。</div>
+    </div>
+    <div class="line nezha">
+      <div class="who">哪吒</div>
+      <div class="bubble">那四个花色，跟塔罗怎么对上的？</div>
+    </div>
+    <div class="suit-grid">
+      <div class="suit wind"><span class="sym black">♠</span><div class="txt"><b>黑桃 → 宝剑 · 风</b>思维 · 沟通 · 冲突 · 真相</div></div>
+      <div class="suit water"><span class="sym red">♥</span><div class="txt"><b>红心 → 圣杯 · 水</b>情感 · 关系 · 直觉 · 想象</div></div>
+      <div class="suit fire"><span class="sym black">♣</span><div class="txt"><b>梅花 → 权杖 · 火</b>行动 · 热情 · 创造 · 事业</div></div>
+      <div class="suit earth"><span class="sym red">♦</span><div class="txt"><b>方块 → 金币 · 土</b>物质 · 财富 · 工作 · 现实</div></div>
+    </div>
+  </section>
+
+  <!-- 第三幕 -->
+  <section class="act px-box">
+    <div class="act-head"><span class="act-no">第三卦</span><h2>怎么个问法？</h2><span class="hint">四种牌阵</span></div>
+    <div class="line nezha">
+      <div class="who">哪吒</div>
+      <div class="bubble">我要是问题多呢？总不能一张牌打天下吧。</div>
+    </div>
+    <div class="line taiyi">
+      <div class="who">太乙</div>
+      <div class="bubble">急啥子嘛！有<b>四种牌阵</b>随你挑，从一牌到十牌，问法各有讲究：</div>
+    </div>
+    <div class="spread-grid">
+      <div class="spread-card"><div class="r">Ⅰ</div><div class="n">单张牌</div><div class="d">一牌一世界，聚焦当下核心讯息。</div><div class="cnt">1 张 · 核心指引</div></div>
+      <div class="spread-card"><div class="r">Ⅱ</div><div class="n">三张牌</div><div class="d">时间之流：过去 · 当下 · 指引。</div><div class="cnt">3 张 · 看因果走向</div></div>
+      <div class="spread-card"><div class="r">Ⅲ</div><div class="n">二选一决策阵</div><div class="d">拨开迷雾，看看两条路各自的风景。</div><div class="cnt">5 张 · 现状 + A/B 本质与走向</div></div>
+      <div class="spread-card"><div class="r">Ⅳ</div><div class="n">十字圣杯阵</div><div class="d">十牌全景，把问题的各个维度摊开来看。</div><div class="cnt">10 张 · 凯尔特十字式格局</div></div>
+    </div>
+    <div class="line taiyi" style="margin-top:16px">
+      <div class="who">太乙</div>
+      <div class="bubble">点了「开始抽牌」，先<span class="tag">洗牌</span>，再<span class="tag">逐张发牌、自动翻开</span>，跟老夫变戏法一个道理。换牌阵会自动重置，另有「重新开始」和「再抽一次」。</div>
+    </div>
+  </section>
+
+  <!-- 第四幕 -->
+  <section class="act px-box">
+    <div class="act-head"><span class="act-no">第四卦</span><h2>翻开之后看什么？</h2><span class="hint">解读与交互</span></div>
+    <div class="line nezha">
+      <div class="who">哪吒</div>
+      <div class="bubble">牌是翻开了，然后呢？总不能让我自己猜。</div>
+    </div>
+    <div class="line taiyi">
+      <div class="who">太乙</div>
+      <div class="bubble">点一下<span class="tag">已揭开的那张牌</span>，解读面板立刻显形：扑克名与塔罗名、花色、塔罗体系、元素、关键词、牌义，还有<span class="tag">它在这个位置代表什么</span>和一句行动建议。看哪张点哪张，随时切换。</div>
+    </div>
+    <div class="line nezha">
+      <div class="who">哪吒</div>
+      <div class="bubble">比如抽到黑桃 A，你就说说。</div>
+    </div>
+    <div class="line taiyi">
+      <div class="who">太乙</div>
+      <div class="bubble">黑桃 A，宝剑首牌，属风。关键词是<b>新想法 · 清晰 · 突破 · 真理</b>——一个念头如利剑划破迷雾，宜理性分析与表达。行动建议：<b>相信你的判断，用清晰的语言说出想法。</b></div>
+    </div>
+  </section>
+
+  <!-- 试抽 -->
+  <section class="act px-box">
+    <div class="act-head"><span class="act-no">试一卦</span><h2>哪吒亲手抽一张</h2><span class="hint">小互动 · 取自原站牌义</span></div>
+    <div class="demo">
+      <div class="demo-card" id="demoCard" title="点一下也能抽">
+        <div class="dc-inner">
+          <div class="dc-face dc-front">✦<small>TAROT</small></div>
+          <div class="dc-face dc-back"><div class="big" id="dcFace">A♠</div><div class="nm" id="dcName">黑桃 A</div><div class="el" id="dcEl">风 · 宝剑</div></div>
+        </div>
+      </div>
+      <div class="demo-info">
+        <h3>点击卡牌或按钮，随机翻一张</h3>
+        <p>这里放了几张原站牌义的样例。完整版有 54 张，去线上页面玩个够。</p>
+        <button class="draw-btn" id="drawBtn" type="button">抽 一 张</button>
+        <div class="demo-result" id="demoResult">卦象未显，先抽一张看看……</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 技术小结 -->
+  <section class="act px-box">
+    <div class="act-head"><span class="act-no">附注</span><h2>太乙的 tech 小结</h2><span class="hint">给想改动的人</span></div>
+    <div class="line taiyi">
+      <div class="who">太乙</div>
+      <div class="bubble">娃娃要是也想造一摊儿，记住这几条：</div>
+    </div>
+    <ul class="bullets">
+      <li><b>单文件静态站</b>：HTML / CSS / JS 全在 <span class="tag">index.html</span>，无需构建、无需服务器。</li>
+      <li><b>牌义与牌阵数据化</b>：54 张牌义（关键词 / 牌义 / 建议）和 4 种牌阵位置，都写成 JS 常量，改起来方便。</li>
+      <li><b>Fisher–Yates 洗牌</b>：保证单次抽牌不重复；切牌阵自动重置。</li>
+      <li><b>CSS 动画</b>：洗牌、发牌、3D 翻牌、逐张揭开，全部前端实现。</li>
+      <li><b>部署简单</b>：推到 GitHub 仓库即可用 GitHub Pages 访问。</li>
+    </ul>
+  </section>
+
+  <!-- 链接 -->
+  <section class="act px-box">
+    <div class="act-head"><span class="act-no">指路</span><h2>想去现场问问？</h2><span class="hint">点击直达</span></div>
+    <div class="links">
+      <a class="linkbtn" href="https://touristkabajist.github.io/Tarot_static_hy/" target="_blank" rel="noopener">▶ 打开在线页面<small>touristkabajist.github.io/Tarot_static_hy/</small></a>
+      <a class="linkbtn alt" href="https://github.com/touristkabajist/Tarot_static_hy" target="_blank" rel="noopener">▶ 查看项目源码<small>github.com/touristkabajist/Tarot_static_hy</small></a>
+    </div>
+  </section>
+
+  <footer>甜芯塔罗 · 每一次抽牌，都是与当下的一次对话 <span class="heart">♥</span></footer>
+</div>
+
+<script>
+(function(){
+  var oracleText=document.getElementById('oracleText');
+  var oracles=[
+    '「娃娃，你与一副扑克有缘。」',
+    '「卦象显示：今日宜点开网页，忌空手而归。」',
+    '「天机不可泄露……但源码可以。」',
+    '「我命由我不由天——那这卦你自己抽。」',
+    '「莫慌莫慌，五十四张牌里总有你的一张。」'
+  ];
+  var oi=0;
+  document.getElementById('oracleBtn').addEventListener('click',function(){
+    oi=(oi+1)%oracles.length;
+    oracleText.style.opacity='0';
+    setTimeout(function(){oracleText.textContent=oracles[oi];oracleText.style.opacity='1';},120);
+  });
+  oracleText.style.transition='opacity .12s';
+
+  var quips={
+    taiyi:['巴适得很，这卦准得很！','莫慌莫慌，慢慢抽。','急啥子嘛，牌还没洗好。','贫道掐指一算……算了，直接看源码吧。'],
+    nezha:['我命由我不由天！','你是不是搞错了？','这卦准不准，俺倒要试试。','要是抽到愚者，别笑我。']
+  };
+  function bindQuip(id,key){
+    var el=document.getElementById(id), box=document.getElementById('quip'+(key==='taiyi'?'Taiyi':'Nezha'));
+    el.addEventListener('click',function(e){
+      e.stopPropagation();
+      box.textContent=quips[key][Math.floor(Math.random()*quips[key].length)];
+      box.classList.remove('show');void box.offsetWidth;box.classList.add('show');
+    });
+  }
+  bindQuip('chTaiyi','taiyi');
+  bindQuip('chNezha','nezha');
+  document.addEventListener('click',function(){
+    document.querySelectorAll('.quip.show').forEach(function(q){q.classList.remove('show');});
+  });
+
+  var samples=[
+    {face:'A♠',name:'黑桃 A · 首牌',el:'风 · 宝剑',kw:'新想法 / 清晰 / 突破',text:'一个清晰的念头如利剑划破迷雾，思维上的突破与新开始。',ad:'相信你的判断，用清晰的语言表达想法。'},
+    {face:'9♥',name:'红心 9 · 愿望之杯',el:'水 · 圣杯',kw:'满足 / 愿望成真 / 喜悦',text:'心愿得偿的时刻，享受努力换来的成果与感官的愉悦。',ad:'允许自己庆祝，好好享受当下。'},
+    {face:'6♣',name:'梅花 6 · 权杖六',el:'火 · 权杖',kw:'胜利 / 认可 / 领导',text:'凯旋而归的时刻，努力获得回报，站在聚光灯下。',ad:'坦然接受荣誉，谦逊地继续前行。'},
+    {face:'A♦',name:'方块 A · 金币首牌',el:'土 · 金币',kw:'新机会 / 财富 / 根基',text:'一颗实在的种子落地，新的物质机会与稳固的根基。',ad:'把握眼前的实际机会，踏实经营。'},
+    {face:'0 ✦',name:'小丑 0 · 愚者',el:'风 · 大阿卡纳',kw:'开始 / 天真 / 自由 / 冒险',text:'站在悬崖边却依然微笑前行，放下包袱跃入未知。',ad:'轻装上阵，勇敢迈出那一步。'},
+    {face:'1 ✧',name:'世界 1 · 世界',el:'土 · 大阿卡纳',kw:'完成 / 成就 / 圆满',text:'一段旅程的圆满完成、目标的达成与自我的整合。',ad:'庆祝成就，带着完整踏上下一段旅程。'},
+    {face:'10♠',name:'黑桃 10 · 宝剑十',el:'风 · 宝剑',kw:'终结 / 谷底 / 重生',text:'彻底结束的时刻，痛苦到达顶点，但也是触底反弹的起点。',ad:'承认结束，把目光投向重建。'},
+    {face:'3♥',name:'红心 3 · 圣杯三',el:'水 · 圣杯',kw:'庆祝 / 友谊 / 社群',text:'与朋友共享的欢乐时光，代表友谊、团聚与情感滋养。',ad:'与知己相聚，让快乐加倍。'}
+  ];
+  var card=document.getElementById('demoCard');
+  var result=document.getElementById('demoResult');
+  var busy=false;
+  function draw(){
+    if(busy)return;busy=true;
+    card.classList.remove('flipped');
+    result.style.opacity='0';
+    setTimeout(function(){
+      var c=samples[Math.floor(Math.random()*samples.length)];
+      document.getElementById('dcFace').textContent=c.face;
+      document.getElementById('dcName').textContent=c.name;
+      document.getElementById('dcEl').textContent=c.el;
+      result.innerHTML='<span class="kw">'+c.kw+'</span><br>'+c.text+'<br><span class="ad">✧ 行动建议：'+c.ad+'</span>';
+      card.classList.add('flipped');
+      result.style.opacity='1';
+      busy=false;
+    },280);
+  }
+  result.style.transition='opacity .18s';
+  document.getElementById('drawBtn').addEventListener('click',draw);
+  card.addEventListener('click',draw);
+})();
+</script>
+</body>
+</html>
